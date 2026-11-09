@@ -72,6 +72,44 @@ flowchart LR
 - **Fail loudly, never silently.** A run that can't read an invoice emails an alert with the file name, ID, and error,
   and leaves the PDF in the Inbox so **Reprocess Inbox** can retry it.
 
+## Sample output
+
+These rows come from the fictitious invoices in `test-data/invoices/`. OK invoices are written to the sheet only (a daily digest email is on the roadmap). Invoices that fail a validation rule also send a Needs Review email.
+
+### Google Sheets log
+
+The sheet uses this header (the last four columns were added in v1.3):
+
+`Date Processed | Vendor | Invoice # | Invoice Date | Due Date | Subtotal | Tax | Total | File Name | Status | Notes | Source File ID | Model Used | Due Date Note | Processed At`
+
+| Date Processed | Vendor | Invoice # | Invoice Date | Due Date | Subtotal | Tax | Total | Status | Notes |
+|---|---|---|---|---|---|---|---|---|---|
+| 2026-10-08 | Liberty Bell Office Supply | INV-10482 | 2026-09-15 | 2026-10-15 | 1236.00 | 74.16 | 1310.16 | OK | |
+| 2026-10-08 | Fishtown Print & Copy | 7731 | 2026-09-22 | 2026-10-22 | 860.00 | 51.60 | 921.60 | Needs Review | Total mismatch: subtotal + tax = 911.60, invoice says 921.60 |
+
+The Liberty Bell PDF was renamed `2026-09_LibertyBellOfficeSupply_INV10482.pdf` and moved to Processed, with `Model Used` set to Gemini 3.5 Flash Lite and `Processed At` `2026-10-08 22:30:00 EDT`. The Fishtown PDF was renamed `2026-09_FishtownPrintCopy_7731.pdf` and moved the same way, then emailed.
+
+### Needs Review email
+
+Subject: `[Needs Review] Invoice 7731 - Fishtown Print & Copy`
+
+```
+An invoice needs your review (Roberts & Roberts Automation)
+
+Why: Total mismatch: subtotal + tax = 911.60, invoice says 921.60
+Vendor: Fishtown Print & Copy
+Invoice #: 7731
+Invoice date: 2026-09-22
+Due date: 2026-10-22
+Total: $921.60
+File saved as: 2026-09_FishtownPrintCopy_7731.pdf (moved to Processed)
+Open: <Google Drive link to the renamed PDF>
+Read by: Gemini 3.5 Flash Lite
+Processed: 2026-10-08 22:30:00 EDT
+```
+
+If all three Gemini models fail, a separate `[Extraction Failed]` alert goes out instead, the PDF stays in the Inbox, and nothing is logged.
+
 ## What changed in v1.3
 
 - **Dedupe** before logging (Drive file ID before the AI call; vendor + invoice # after it). Duplicates are not logged, renamed, moved, or emailed.
