@@ -10,7 +10,7 @@ Drop a PDF invoice into a Google Drive folder and, with no manual data entry, th
 5. **Renames** the PDF to a standard convention (`YYYY-MM_Vendor_INVOICE#.pdf`) and **moves** it to a `Processed` folder
 6. **Emails** a person only when an invoice is flagged *Needs Review*, or when the AI could not read it at all
 
-> Built by **Chris Roberts**, Roberts & Roberts Automation.
+> Built by **Chris Roberts**.
 > Staff accountant and automation developer, which is why every AI result goes through accountant-grade validation before it touches the books.
 
 ---
@@ -94,7 +94,7 @@ The Liberty Bell PDF was renamed `2026-09_LibertyBellOfficeSupply_INV10482.pdf` 
 Subject: `[Needs Review] Invoice 7731 - Fishtown Print & Copy`
 
 ```
-An invoice needs your review (Roberts & Roberts Automation)
+An invoice needs your review
 
 Why: Total mismatch: subtotal + tax = 911.60, invoice says 921.60
 Vendor: Fishtown Print & Copy

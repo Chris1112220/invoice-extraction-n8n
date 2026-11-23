@@ -1038,7 +1038,7 @@
         "sendTo": "={{ $('Config').first().json.notifyEmail }}",
         "subject": "={{ '[Needs Review] Invoice ' + ($('Check Duplicate Invoice').item.json.invoice_number || '(no #)') + ' - ' + ($('Check Duplicate Invoice').item.json.vendor || $('Check Duplicate Invoice').item.json.source_file_name || 'Unknown vendor') }}",
         "emailType": "text",
-        "message": "={{ (() => { const v = $('Check Duplicate Invoice').item.json; return [\n'An invoice needs your review (Roberts & Roberts Automation)', '',\n'Why: ' + (v.notes || '(no notes)'),\n'Vendor: ' + (v.vendor || '(missing)'),\n'Invoice #: ' + (v.invoice_number || '(missing)'),\n'Invoice date: ' + (v.invoice_date || '(missing)'),\n'Due date: ' + (v.due_date || v.due_date_note || '(missing)'),\n'Total: ' + (v.total != null ? '$' + Number(v.total).toFixed(2) : '(missing)'),\n'File saved as: ' + v.new_file_name + ' (moved to Processed)',\n'Open: ' + v.drive_link,\n'Read by: ' + v.model_used,\n'Processed: ' + v.processed_at ].join('\\n'); })() }}",
+        "message": "={{ (() => { const v = $('Check Duplicate Invoice').item.json; return [\n'An invoice needs your review', '',\n'Why: ' + (v.notes || '(no notes)'),\n'Vendor: ' + (v.vendor || '(missing)'),\n'Invoice #: ' + (v.invoice_number || '(missing)'),\n'Invoice date: ' + (v.invoice_date || '(missing)'),\n'Due date: ' + (v.due_date || v.due_date_note || '(missing)'),\n'Total: ' + (v.total != null ? '$' + Number(v.total).toFixed(2) : '(missing)'),\n'File saved as: ' + v.new_file_name + ' (moved to Processed)',\n'Open: ' + v.drive_link,\n'Read by: ' + v.model_used,\n'Processed: ' + v.processed_at ].join('\\n'); })() }}",
         "options": {
           "appendAttribution": false
         }
