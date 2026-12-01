@@ -1,4 +1,4 @@
-# Invoice Extraction → Google Sheets (n8n)
+# Invoice Extraction to Google Sheets (n8n)
 
 Automated accounts-payable intake for small accounting and bookkeeping firms.
 Drop a PDF invoice into a Google Drive folder and, with no manual data entry, the workflow:
@@ -74,22 +74,37 @@ flowchart LR
 
 ## Sample output
 
-These rows come from the fictitious invoices in `test-data/invoices/`. OK invoices are written to the sheet only (a daily digest email is on the roadmap). Invoices that fail a validation rule also send a Needs Review email.
+There is no live sheet export in this repo. The rows below are example data from the fictitious invoices in `test-data/invoices/`, as produced by the offline test suite. The full table is in [`tests/results.md`](tests/results.md). The suite uses a fixed clock of 2026-10-08 22:30:00 EDT, so Date Processed and Processed At are that timestamp, not a live run. OK invoices are written to the sheet only (a daily digest email is on the roadmap). Invoices that fail a validation rule also send a Needs Review email.
 
 ### Google Sheets log
 
-The sheet uses this header (the last four columns were added in v1.3):
+The workflow appends one row to the first tab (`Sheet1`, gid=0) with this header (the last four columns were added in v1.3):
 
 `Date Processed | Vendor | Invoice # | Invoice Date | Due Date | Subtotal | Tax | Total | File Name | Status | Notes | Source File ID | Model Used | Due Date Note | Processed At`
+
+Example rows (main columns shown; File Name is listed under the table):
 
 | Date Processed | Vendor | Invoice # | Invoice Date | Due Date | Subtotal | Tax | Total | Status | Notes |
 |---|---|---|---|---|---|---|---|---|---|
 | 2026-10-08 | Liberty Bell Office Supply | INV-10482 | 2026-09-15 | 2026-10-15 | 1236.00 | 74.16 | 1310.16 | OK | |
+| 2026-10-08 | Schuylkill IT Services LLC | SIT-2026-0917 | 2026-09-17 | 2026-10-17 | 3500.00 | 0.00 | 3500.00 | OK | |
 | 2026-10-08 | Fishtown Print & Copy | 7731 | 2026-09-22 | 2026-10-22 | 860.00 | 51.60 | 921.60 | Needs Review | Total mismatch: subtotal + tax = 911.60, invoice says 921.60 |
+| 2026-10-08 | Rittenhouse Cleaning Co. |  | 2026-09-25 | 2026-10-10 | 450.00 | 27.00 | 477.00 | Needs Review | Missing Invoice # |
+| 2026-10-08 | Delaware Valley Courier | 55-0193 | 2026-09-28 |  | 312.50 | 25.00 | 337.50 | Needs Review | No due date (Due upon receipt) |
 
-The Liberty Bell PDF was renamed `2026-09_LibertyBellOfficeSupply_INV10482.pdf` and moved to Processed, with `Model Used` set to Gemini 3.5 Flash Lite and `Processed At` `2026-10-08 22:30:00 EDT`. The Fishtown PDF was renamed `2026-09_FishtownPrintCopy_7731.pdf` and moved the same way, then emailed.
+Each PDF is renamed and moved to Processed. On the default path, `Model Used` is Gemini 3.5 Flash Lite and `Processed At` is `2026-10-08 22:30:00 EDT`. For Delaware Valley, `Due Date Note` is `Due upon receipt`.
+
+| Source PDF | File Name written to the log |
+|---|---|
+| `01_clean_liberty_bell.pdf` | `2026-09_LibertyBellOfficeSupply_INV10482.pdf` |
+| `02_clean_schuylkill_it.pdf` | `2026-09_SchuylkillITServicesLLC_SIT20260917.pdf` |
+| `03_math_error_fishtown_print.pdf` | `2026-09_FishtownPrintCopy_7731.pdf` |
+| `04_missing_invoice_number_rittenhouse.pdf` | `2026-09_RittenhouseCleaningCo_NOINV.pdf` |
+| `05_no_due_date_delaware_valley.pdf` | `2026-09_DelawareValleyCourier_550193.pdf` |
 
 ### Needs Review email
+
+Example, from the Fishtown Print & Copy test invoice. The wording matches the Email Needs Review node.
 
 Subject: `[Needs Review] Invoice 7731 - Fishtown Print & Copy`
 
@@ -108,7 +123,7 @@ Read by: Gemini 3.5 Flash Lite
 Processed: 2026-10-08 22:30:00 EDT
 ```
 
-If all three Gemini models fail, a separate `[Extraction Failed]` alert goes out instead, the PDF stays in the Inbox, and nothing is logged.
+If all three Gemini models fail, a separate `[Extraction Failed]` alert goes to `alertEmail` instead. That email names the file, Drive file ID, last error, and the three models tried. The PDF stays in the Inbox, and nothing is logged.
 
 ## What changed in v1.3
 
@@ -178,21 +193,38 @@ Regenerate the samples with `python test-data/generate_test_invoices.py` (requir
 
 1. **n8n.** Self-hosted (`npx n8n`) or n8n Cloud.
 2. **Google Cloud project.** Enable the Drive, Sheets, and Gmail APIs. Create an OAuth client
-   (Web application) with redirect URI `http://localhost:5678/rest/oauth2-credential/callback`.
-3. **Gemini API key.** Free from [Google AI Studio](https://aistudio.google.com).
-4. **Credentials in n8n.** Google Drive OAuth2, Google Sheets OAuth2, Gmail OAuth2, and Google Gemini (PaLM) API.
-5. **Google Sheet** (first tab) with this header row. The last 4 columns are new in v1.3; add them to an existing v1.2 sheet:
+   (Web application). For local n8n, set the redirect URI to
+   `http://localhost:5678/rest/oauth2-credential/callback`. For n8n Cloud, use the redirect
+   URI shown on the credential screen.
+3. **Gemini API key.** Get one from [Google AI Studio](https://aistudio.google.com).
+4. **Credentials in n8n.** Create four credentials: Google Drive OAuth2, Google Sheets OAuth2,
+   Gmail OAuth2, and Google Gemini (PaLM) API.
+5. **Google Sheet.** Create a spreadsheet whose first tab is named `Sheet1` (the workflow
+   appends to gid=0). Put this header in row 1:
+
    `Date Processed | Vendor | Invoice # | Invoice Date | Due Date | Subtotal | Tax | Total | File Name | Status | Notes | Source File ID | Model Used | Due Date Note | Processed At`
-6. **Two Drive folders**: an Inbox and a `Processed` folder.
+
+   The last four columns are new in v1.3; add them if you are updating a v1.2 sheet. If your
+   first tab has a different name, update the Google Sheets nodes after import.
+6. **Two Drive folders.** Create an Inbox folder and a Processed folder. Copy each folder ID
+   from the folder URL (`https://drive.google.com/drive/folders/FOLDER_ID`). Copy the
+   spreadsheet ID from the sheet URL (`https://docs.google.com/spreadsheets/d/SHEET_ID/edit`).
 7. **Import** `workflow/invoice-pdf-to-sheet.json` into n8n, then replace the placeholders:
-   - On **Google Drive Trigger** and **List Inbox PDFs** (these run before Config): `YOUR_INBOX_FOLDER_ID`, the Drive folder to watch
+   - On **Google Drive Trigger** and **List Inbox PDFs** (these run before Config): replace
+     every `YOUR_INBOX_FOLDER_ID` with the Inbox folder ID. On List Inbox PDFs the ID sits
+     inside the search query, not only a folder field.
    - In the **Config** node:
-     - `processedFolderId` = `YOUR_PROCESSED_FOLDER_ID`: where finished PDFs are moved
-     - `invoiceLogSheetId` = `YOUR_INVOICE_LOG_SHEET_ID`: the Google Sheet ID
-     - `notifyEmail` = `you@example.com`: who gets Needs Review emails
-     - `alertEmail` = `you@example.com`: who gets "all models failed" alerts
-     - `timezone` = `America/New_York`; `extractionPrompt` and `responseSchema` are shared by all 3 Gemini nodes
-8. Select your credentials on each node, run **Reprocess Inbox** once to test, then **Publish**.
+     - `processedFolderId`: the Processed folder ID (replaces `YOUR_PROCESSED_FOLDER_ID`)
+     - `invoiceLogSheetId`: the spreadsheet ID (replaces `YOUR_INVOICE_LOG_SHEET_ID`)
+     - `notifyEmail`: who gets Needs Review emails
+     - `alertEmail`: who gets "all models failed" alerts
+     - `timezone` defaults to `America/New_York`. Leave `extractionPrompt` and
+       `responseSchema` as they are unless you have a reason to change them.
+8. Select your credentials on every Google Drive, Google Sheets, Gmail, and Gemini node.
+9. Upload the sample PDFs from `test-data/invoices/` to the Inbox folder. Run
+   **Reprocess Inbox (manual)** once, then check the Invoice Log and any Needs Review emails.
+   When that looks right, activate or publish the workflow so the Drive trigger can poll the
+   Inbox every minute for new files.
 
 ## Capacity (Gemini free tier)
 
