@@ -226,6 +226,14 @@ Regenerate the samples with `python test-data/generate_test_invoices.py` (requir
    When that looks right, activate or publish the workflow so the Drive trigger can poll the
    Inbox every minute for new files.
 
+## Troubleshooting
+
+- **The workflow still points at a placeholder.** Before the first run, replace every `YOUR_INBOX_FOLDER_ID`, `YOUR_PROCESSED_FOLDER_ID`, and `YOUR_INVOICE_LOG_SHEET_ID`. On **List Inbox PDFs**, the Inbox ID is inside the search query, not only in a folder field.
+- **Rows do not land where you expect.** The workflow appends to the first tab (gid=0). If that tab is not named `Sheet1`, update the Google Sheets nodes after import. Row 1 must use the header listed in Setup.
+- **A file is skipped.** A PDF whose Drive file ID is already in the log is skipped before Gemini is called. An invoice whose vendor and invoice number are already logged is skipped as a duplicate. A file that is not a PDF is logged as `Skipped - Not a PDF`.
+- **Nothing new is picked up.** The Drive trigger only sees new files. Use **Reprocess Inbox (manual)** for PDFs that were already in the folder, including ones left there after a failed read.
+- **An invoice stays in the Inbox.** If all three models fail, the workflow emails an alert and leaves the PDF in the Inbox so **Reprocess Inbox** can retry it.
+
 ## Capacity (Gemini free tier)
 
 | Model | Requests/min | Requests/day |
